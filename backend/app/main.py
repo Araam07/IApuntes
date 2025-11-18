@@ -2,11 +2,16 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import time
 import uvicorn
+import json
+import os
+from datetime import datetime
 
 # Importar módulos desde el mismo directorio
 from .models import SolicitudApuntes, RespuestaApuntes
 from .prompt_builder import construir_prompt_avanzado
 from .ia_handler import manejador_ia
+
+HISTORIAL_FILE = "historial_apuntes.json"
 
 app = FastAPI(
     title="Generador de Apuntes IA",
@@ -37,6 +42,17 @@ async def root():
 async def health_check():
     return {"status": "healthy", "timestamp": time.time()}
 
+@app.get("/historial")
+async def obtener_historial():
+    """Obtener todos los apuntes generados"""
+    try:
+        if os.path.exists(HISTORIAL_FILE):
+            with open(HISTORIAL_FILE, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        return []
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.post("/generar-apuntes", response_model=RespuestaApuntes)
 async def generar_apuntes(solicitud: SolicitudApuntes):
     try:
@@ -57,6 +73,25 @@ async def generar_apuntes(solicitud: SolicitudApuntes):
         tiempo_procesamiento = round(time.time() - start_time, 2)
         
         print(f"✅ Apuntes generados en {tiempo_procesamiento}s")
+        
+        # GUARDAR EN HISTORIAL
+        entrada_historial = {
+            "id": int(datetime.now().timestamp()),
+            "fecha": datetime.now().isoformat(),
+            "tema": solicitud.tema,
+            "materia": solicitud.materia,
+            "apuntes": apuntes,
+            "tiempo_generacion": tiempo_procesamiento
+        }
+        historial = []
+        if os.path.exists(HISTORIAL_FILE):
+            with open(HISTORIAL_FILE, 'r', encoding='utf-8') as f:
+                historial = json.load(f)
+        
+        historial.append(entrada_historial)
+        
+        with open(HISTORIAL_FILE, 'w', encoding='utf-8') as f:
+            json.dump(historial, f, ensure_ascii=False, indent=2)
         
         return RespuestaApuntes(
             apuntes=apuntes,

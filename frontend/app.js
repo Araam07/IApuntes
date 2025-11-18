@@ -1,0 +1,344 @@
+// ========== VARIABLES GLOBALES ==========
+let historialData = [];
+let apunteActual = null;
+let apuntesCargados = [];
+
+// ========== FUNCIONES PRINCIPALES ==========
+
+// Generar apuntes
+document.getElementById('apuntesForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const btn = document.getElementById('generarBtn');
+    const resultadoDiv = document.getElementById('resultado');
+    const tema = document.getElementById('tema').value;
+    const contexto = document.getElementById('contexto').value;
+    const materia = document.getElementById('materia').value;
+    const nivel = document.getElementById('nivel').value;
+    
+    // Mostrar loading
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando...';
+    resultadoDiv.innerHTML = `
+        <div class="loading">
+            <div class="loading-spinner"></div>
+            <p>Consultando a la IA...</p>
+        </div>
+    `;
+    
+    try {
+        const response = await fetch('http://localhost:8000/generar-apuntes', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                tema: tema,
+                contexto: contexto,
+                materia: materia,
+                nivel_dificultad: nivel
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            // Convertir markdown a HTML
+            const apuntesHTML = marked.parse(data.apuntes);
+            
+            // Mostrar resultado
+            resultadoDiv.innerHTML = `
+                <div class="success">
+                    <span><i class="fas fa-check-circle"></i> Apuntes generados en ${data.tiempo_procesamiento} segundos</span>
+                    <button class="copy-btn" onclick="copiarApuntes()">
+                        <i class="fas fa-copy"></i> Copiar
+                    </button>
+                </div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Tema</div>
+                        <div class="stat-value">${data.tema}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Materia</div>
+                        <div class="stat-value">${data.materia}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Tiempo</div>
+                        <div class="stat-value">${data.tiempo_procesamiento}s</div>
+                    </div>
+                </div>
+                <div class="apuntes-rendered">${apuntesHTML}</div>
+            `;
+            
+            // Guardar para poder copiar
+            window.lastApuntes = data.apuntes;
+            
+            // Recargar historial automáticamente
+            await cargarHistorialCompleto();
+            
+        } else {
+            resultadoDiv.innerHTML = `
+                <div class="error">
+                    <i class="fas fa-exclamation-triangle"></i> Error: ${data.detail || 'Error desconocido'}
+                </div>
+            `;
+        }
+        
+    } catch (error) {
+        resultadoDiv.innerHTML = `
+            <div class="error">
+                <i class="fas fa-exclamation-triangle"></i> Error de conexión: ${error.message}
+            </div>
+        `;
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-magic"></i> Generar Apuntes';
+    }
+});
+
+// ========== SISTEMA DE PESTAÑAS ==========
+
+// Cambiar entre pestañas
+function cambiarPestaña(tabName) {
+    // Actualizar botones
+    document.querySelectorAll('.tab-button').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+    
+    // Actualizar contenido
+    document.querySelectorAll('.tab-pane').forEach(pane => {
+        pane.classList.remove('active');
+    });
+    document.getElementById(`tab-${tabName}`).classList.add('active');
+    
+    // Si cambiamos a historial, cargarlo
+    if (tabName === 'historial') {
+        cargarHistorialCompleto();
+    }
+}
+
+// Cargar historial completo con nuevo formato
+async function cargarHistorialCompleto() {
+    try {
+        const response = await fetch('http://localhost:8000/historial');
+        if (!response.ok) throw new Error('Error al cargar historial');
+        
+        apuntesCargados = await response.json();
+        mostrarListaHistorial();
+        
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error al cargar el historial: ' + error.message);
+    }
+}
+
+// Mostrar lista de historial en el panel lateral
+function mostrarListaHistorial() {
+    const lista = document.getElementById('lista-historial');
+    const contador = document.getElementById('contador-apuntes');
+    
+    contador.textContent = `${apuntesCargados.length} apuntes`;
+    
+    if (apuntesCargados.length === 0) {
+        lista.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-inbox"></i>
+                <p>No hay apuntes en el historial</p>
+            </div>
+        `;
+        return;
+    }
+    
+    lista.innerHTML = apuntesCargados.map(apunte => `
+        <div class="historial-item" data-id="${apunte.id}" onclick="seleccionarApunte(${apunte.id})">
+            <div class="historial-item-header">
+                <h4 class="historial-item-tema">${apunte.tema}</h4>
+                <div class="historial-item-actions">
+                    <button class="btn-item-action btn-delete" onclick="event.stopPropagation(); mostrarConfirmacionEliminar(${apunte.id})" title="Eliminar apunte">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="historial-item-meta">
+                <span><i class="fas fa-book"></i> ${apunte.materia}</span>
+                <span><i class="fas fa-clock"></i> ${apunte.tiempo_generacion}s</span>
+            </div>
+            <div class="historial-item-meta">
+                <span><i class="fas fa-calendar"></i> ${new Date(apunte.fecha).toLocaleDateString()}</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Seleccionar apunte para verlo
+function seleccionarApunte(id) {
+    const apunte = apuntesCargados.find(a => a.id === id);
+    if (!apunte) return;
+    
+    // Actualizar estado visual
+    document.querySelectorAll('.historial-item').forEach(item => {
+        item.classList.remove('active');
+    });
+    document.querySelector(`[data-id="${id}"]`).classList.add('active');
+    
+    // Mostrar apunte en el panel principal
+    mostrarApunteEnVista(apunte);
+    apunteActual = apunte;
+}
+
+// Mostrar apunte en el panel de vista
+function mostrarApunteEnVista(apunte) {
+    const vista = document.getElementById('vista-apunte');
+    const apuntesHTML = marked.parse(apunte.apuntes);
+    
+    vista.innerHTML = `
+        <div class="apunte-header">
+            <h2>${apunte.tema}</h2>
+            <div class="apunte-meta">
+                <span class="meta-item"><i class="fas fa-book"></i> ${apunte.materia}</span>
+                <span class="meta-item"><i class="fas fa-calendar"></i> ${new Date(apunte.fecha).toLocaleString()}</span>
+                <span class="meta-item"><i class="fas fa-clock"></i> ${apunte.tiempo_generacion} segundos</span>
+            </div>
+        </div>
+        <div class="apunte-content apuntes-rendered">
+            ${apuntesHTML}
+        </div>
+        <div class="apunte-actions">
+            <button class="action-btn" onclick="copiarApuntes()">
+                <i class="fas fa-copy"></i> Copiar
+            </button>
+            <button class="action-btn" onclick="exportarApunte()">
+                <i class="fas fa-download"></i> Exportar
+            </button>
+        </div>
+    `;
+    
+    window.lastApuntes = apunte.apuntes;
+}
+
+// ========== SISTEMA DE ELIMINACIÓN ==========
+
+// Mostrar modal de confirmación para eliminar
+function mostrarConfirmacionEliminar(id) {
+    const apunte = apuntesCargados.find(a => a.id === id);
+    if (!apunte) return;
+    
+    const modal = document.createElement('div');
+    modal.className = 'modal-confirm';
+    modal.style.display = 'block';
+    modal.innerHTML = `
+        <div class="modal-confirm-content">
+            <h3><i class="fas fa-exclamation-triangle"></i> Confirmar eliminación</h3>
+            <p>¿Estás seguro de que quieres eliminar el apunte "<strong>${apunte.tema}</strong>"? Esta acción no se puede deshacer.</p>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="cerrarModal(this)">Cancelar</button>
+                <button class="btn-confirm" onclick="confirmarEliminacion(${id}, this)">Eliminar definitivamente</button>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+}
+
+function cerrarModal(btn) {
+    const modal = btn.closest('.modal-confirm');
+    modal.remove();
+}
+
+async function confirmarEliminacion(id, btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Eliminando...';
+    
+    try {
+        const response = await fetch(`http://localhost:8000/historial/${id}`, {
+            method: 'DELETE'
+        });
+        
+        if (!response.ok) throw new Error('Error al eliminar');
+        
+        // Recargar la lista
+        await cargarHistorialCompleto();
+        
+        // Limpiar vista si el apunte eliminado era el que se estaba viendo
+        if (apunteActual && apunteActual.id === id) {
+            document.getElementById('vista-apunte').innerHTML = `
+                <div class="empty-view">
+                    <i class="fas fa-file-invoice"></i>
+                    <h3>Selecciona un apunte</h3>
+                    <p>Haz clic en cualquier apunte de la lista para verlo aquí</p>
+                </div>
+            `;
+            apunteActual = null;
+        }
+        
+        cerrarModal(btn);
+        
+    } catch (error) {
+        console.error('Error eliminando:', error);
+        alert('Error al eliminar el apunte: ' + error.message);
+        btn.disabled = false;
+        btn.innerHTML = 'Eliminar definitivamente';
+    }
+}
+
+// ========== FUNCIONES UTILITARIAS ==========
+
+// Copiar apuntes al portapapeles
+function copiarApuntes() {
+    if (window.lastApuntes) {
+        navigator.clipboard.writeText(window.lastApuntes).then(() => {
+            // Mostrar feedback temporal
+            const btn = event.target.closest('button');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check"></i> Copiado!';
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+            }, 2000);
+        });
+    } else {
+        alert('No hay apuntes para copiar');
+    }
+}
+
+// Función de exportación (placeholder)
+function exportarApunte() {
+    if (!window.lastApuntes) {
+        alert('No hay apunte actual para exportar');
+        return;
+    }
+    // Aquí implementaremos la exportación después
+    alert('Función de exportación en desarrollo...');
+}
+
+// Función de debug
+function debugBotones() {
+    console.log("=== DEBUG BOTONES HISTORIAL ===");
+    console.log("1. Verificando funciones...");
+    console.log(" - cargarHistorialCompleto existe:", typeof cargarHistorialCompleto);
+    console.log(" - mostrarListaHistorial existe:", typeof mostrarListaHistorial);
+    console.log(" - seleccionarApunte existe:", typeof seleccionarApunte);
+    console.log(" - eliminarApunte existe:", typeof eliminarApunte);
+    
+    console.log("2. Verificando datos...");
+    console.log(" - apuntesCargados:", apuntesCargados);
+    console.log(" - apunteActual:", apunteActual);
+}
+
+// ========== INICIALIZACIÓN ==========
+
+// Inicializar eventos al cargar la página
+document.addEventListener('DOMContentLoaded', function() {
+    // Event listeners para pestañas
+    document.querySelectorAll('.tab-button').forEach(btn => {
+        btn.addEventListener('click', () => {
+            cambiarPestaña(btn.dataset.tab);
+        });
+    });
+    
+    // Cargar historial al inicio
+    setTimeout(() => cargarHistorialCompleto(), 1000);
+    
+    console.log('🚀 Aplicación cargada correctamente');
+});
