@@ -7,7 +7,8 @@ import os
 from datetime import datetime
 
 # Importar módulos desde el mismo directorio
-from .models import SolicitudApuntes, RespuestaApuntes
+from .models import SolicitudApuntes, RespuestaApuntes, SolicitudExportacion, RespuestaExportacion
+from .exportador import exportador
 from .prompt_builder import construir_prompt_avanzado
 from .ia_handler import manejador_ia
 
@@ -52,6 +53,40 @@ async def obtener_historial():
         return []
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/historial/{id_apunte}")
+async def eliminar_apunte(id_apunte: int):
+    """Eliminar un apunte específico del historial"""
+    try:
+        if not os.path.exists(HISTORIAL_FILE):
+            raise HTTPException(status_code=404, detail="No hay historial disponible")
+        
+        with open(HISTORIAL_FILE, 'r', encoding='utf-8') as f:
+            historial = json.load(f)
+        
+        # Buscar y eliminar el apunte
+        apunte_index = None
+        for i, apunte in enumerate(historial):
+            if apunte.get("id") == id_apunte:
+                apunte_index = i
+                break
+        
+        if apunte_index is None:
+            raise HTTPException(status_code=404, detail="Apunte no encontrado")
+        
+        # Eliminar el apunte
+        historial.pop(apunte_index)
+        
+        # Guardar el historial actualizado
+        with open(HISTORIAL_FILE, 'w', encoding='utf-8') as f:
+            json.dump(historial, f, ensure_ascii=False, indent=2)
+        
+        return {"mensaje": f"Apunte {id_apunte} eliminado correctamente"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al eliminar apunte: {str(e)}")
 
 @app.post("/generar-apuntes", response_model=RespuestaApuntes)
 async def generar_apuntes(solicitud: SolicitudApuntes):
@@ -103,6 +138,50 @@ async def generar_apuntes(solicitud: SolicitudApuntes):
     except Exception as e:
         print(f"❌ Error: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error interno: {str(e)}")
+
+@app.post("/exportar-apuntes")
+async def exportar_apuntes(solicitud: SolicitudExportacion):
+    try:
+        apunte = exportador._cargar_apunte(solicitud.id_apunte)
+        
+        if solicitud.formato == "txt":
+            contenido = exportador.exportar_txt(apunte, solicitud.incluir_metadata)
+            nombre_archivo = f"apuntes_{apunte['tema'].replace(' ', '_')}.txt"
+            
+        elif solicitud.formato == "html":
+            contenido = exportador.exportar_html(apunte, solicitud.incluir_metadata)
+            nombre_archivo = f"apuntes_{apunte['tema'].replace(' ', '_')}.html"
+            
+        elif solicitud.formato == "pdf":
+            # Por ahora devolvemos error hasta implementar PDF
+            raise HTTPException(status_code=400, detail="Exportación PDF en desarrollo")
+        else:
+            raise HTTPException(status_code=400, detail="Formato no soportado")
+        
+        return {
+            "contenido": contenido,
+            "formato": solicitud.formato,
+            "nombre_archivo": nombre_archivo,
+            "tamaño": len(contenido.encode('utf-8'))
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/apuntes/{id_apunte}")
+async def obtener_apunte_por_id(id_apunte: int):
+    """Obtener un apunte específico por ID"""
+    try:
+        with open(HISTORIAL_FILE, 'r', encoding='utf-8') as f:
+            historial = json.load(f)
+        
+        for apunte in historial:
+            if apunte.get("id") == id_apunte:
+                return apunte
+        
+        raise HTTPException(status_code=404, detail="Apunte no encontrado")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 # Solo ejecutar si se llama directamente
 if __name__ == "__main__":

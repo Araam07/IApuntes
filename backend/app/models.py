@@ -13,3 +13,14 @@ class RespuestaApuntes(BaseModel):
     tema: str
     materia: str
     tiempo_procesamiento: float
+
+class SolicitudExportacion(BaseModel):
+    id_apunte: int
+    formato: str  # "txt", "pdf", "html"
+    incluir_metadata: bool = True
+
+class RespuestaExportacion(BaseModel):
+    contenido: str
+    formato: str
+    nombre_archivo: str
+    tamaño: int

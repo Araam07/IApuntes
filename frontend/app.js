@@ -2,6 +2,7 @@
 let historialData = [];
 let apunteActual = null;
 let apuntesCargados = [];
+const API_BASE_URL = 'http://localhost:8000'; 
 
 // ========== FUNCIONES PRINCIPALES ==========
 
@@ -156,6 +157,12 @@ function mostrarListaHistorial() {
             <div class="historial-item-header">
                 <h4 class="historial-item-tema">${apunte.tema}</h4>
                 <div class="historial-item-actions">
+                    <button class="btn-item-action btn-export" onclick="event.stopPropagation(); exportarApunteRapido(${apunte.id}, 'txt')" title="Exportar como TXT">
+                        <i class="fas fa-file-alt"></i>
+                    </button>
+                    <button class="btn-item-action btn-export" onclick="event.stopPropagation(); exportarApunteRapido(${apunte.id}, 'html')" title="Exportar como HTML">
+                        <i class="fas fa-file-code"></i>
+                    </button>
                     <button class="btn-item-action btn-delete" onclick="event.stopPropagation(); mostrarConfirmacionEliminar(${apunte.id})" title="Eliminar apunte">
                         <i class="fas fa-trash"></i>
                     </button>
@@ -186,6 +193,137 @@ function seleccionarApunte(id) {
     // Mostrar apunte en el panel principal
     mostrarApunteEnVista(apunte);
     apunteActual = apunte;
+}
+
+//Seleccionar formato de archivo
+async function seleccionarFormatoExportacion() {
+    return new Promise((resolve) => {
+        const modal = document.createElement('div');
+        modal.className = 'modal-confirm';
+        modal.style.display = 'block';
+        modal.innerHTML = `
+            <div class="modal-confirm-content">
+                <h3><i class="fas fa-download"></i> Exportar Apunte</h3>
+                <p>Selecciona el formato de exportación para "<strong>${apunteActual.tema}</strong>"</p>
+                <div class="format-options">
+                    <button class="format-option" data-format="txt" onclick="seleccionarFormato('txt', this)">
+                        <div class="format-icon">📄</div>
+                        <div class="format-info">
+                            <strong>TXT</strong>
+                            <span>Texto plano</span>
+                        </div>
+                    </button>
+                    <button class="format-option" data-format="html" onclick="seleccionarFormato('html', this)">
+                        <div class="format-icon">🌐</div>
+                        <div class="format-info">
+                            <strong>HTML</strong>
+                            <span>Página web</span>
+                        </div>
+                    </button>
+                    <button class="format-option" data-format="pdf" onclick="seleccionarFormato('pdf', this)" disabled>
+                        <div class="format-icon">📊</div>
+                        <div class="format-info">
+                            <strong>PDF</strong>
+                            <span>Próximamente</span>
+                        </div>
+                    </button>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="cerrarModalExportacion()">Cancelar</button>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(modal);
+        
+        // Guardar resolve para usarlo después
+        window.exportResolve = resolve;
+    });
+}
+
+function seleccionarFormato(formato, btn) {
+    // Remover selección anterior
+    document.querySelectorAll('.format-option').forEach(option => {
+        option.classList.remove('selected');
+    });
+    
+    // Marcar como seleccionado
+    btn.classList.add('selected');
+    
+    // Cerrar modal después de un breve delay y retornar el formato
+    setTimeout(() => {
+        if (window.exportResolve) {
+            window.exportResolve(formato);
+            window.exportResolve = null;
+        }
+        cerrarModalExportacion();
+    }, 300);
+}
+
+function cerrarModalExportacion() {
+    const modal = document.querySelector('.modal-confirm');
+    if (modal) modal.remove();
+    
+    if (window.exportResolve) {
+        window.exportResolve(null);
+        window.exportResolve = null;
+    }
+}
+
+function descargarArchivo(contenido, nombreArchivo, formato) {
+    let blob;
+    
+    if (formato === 'pdf') {
+        // Convertir base64 a blob para PDF
+        const byteCharacters = atob(contenido);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        blob = new Blob([byteArray], { type: 'application/pdf' });
+    } else {
+        // Texto plano para TXT y HTML
+        blob = new Blob([contenido], { 
+            type: formato === 'html' ? 'text/html' : 'text/plain' 
+        });
+    }
+    
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = nombreArchivo;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+    
+    mostrarNotificacion('✅ Apuntes exportados correctamente', 'success');
+}
+
+// Función para mostrar notificaciones
+function mostrarNotificacion(mensaje, tipo = 'info') {
+    // Crear elemento de notificación
+    const notificacion = document.createElement('div');
+    notificacion.className = `notificacion notificacion-${tipo}`;
+    notificacion.innerHTML = `
+        <div class="notificacion-contenido">
+            <span class="notificacion-mensaje">${mensaje}</span>
+            <button class="notificacion-cerrar" onclick="this.parentElement.parentElement.remove()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    `;
+    
+    // Añadir al DOM
+    document.body.appendChild(notificacion);
+    
+    // Auto-eliminar después de 4 segundos
+    setTimeout(() => {
+        if (notificacion.parentElement) {
+            notificacion.remove();
+        }
+    }, 4000);
 }
 
 // Mostrar apunte en el panel de vista
@@ -303,13 +441,69 @@ function copiarApuntes() {
 }
 
 // Función de exportación (placeholder)
-function exportarApunte() {
-    if (!window.lastApuntes) {
-        alert('No hay apunte actual para exportar');
+async function exportarApunteRapido(idApunte, formato) {
+    try {
+        const apunte = apuntesCargados.find(a => a.id === idApunte);
+        if (!apunte) {
+            mostrarNotificacion('❌ Apunte no encontrado', 'error');
+            return;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/exportar-apuntes`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                id_apunte: idApunte,
+                formato: formato,
+                incluir_metadata: true
+            })
+        });
+
+        if (!response.ok) throw new Error('Error en exportación');
+        
+        const data = await response.json();
+        descargarArchivo(data.contenido, data.nombre_archivo, data.formato);
+        
+    } catch (error) {
+        console.error('Error exportando:', error);
+        mostrarNotificacion('❌ Error al exportar apuntes', 'error');
+    }
+}
+
+async function exportarApunte() {
+    if (!apunteActual) {
+        mostrarNotificacion('❌ No hay apunte seleccionado para exportar', 'error');
         return;
     }
-    // Aquí implementaremos la exportación después
-    alert('Función de exportación en desarrollo...');
+    
+    try {
+        // Mostrar opciones de formato
+        const formato = await seleccionarFormatoExportacion();
+        if (!formato) return;
+        
+        const response = await fetch(`${API_BASE_URL}/exportar-apuntes`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                id_apunte: apunteActual.id,
+                formato: formato,
+                incluir_metadata: true
+            })
+        });
+
+        if (!response.ok) throw new Error('Error en exportación');
+        
+        const data = await response.json();
+        descargarArchivo(data.contenido, data.nombre_archivo, data.formato);
+        
+    } catch (error) {
+        console.error('Error exportando:', error);
+        mostrarNotificacion('❌ Error al exportar apuntes', 'error');
+    }
 }
 
 // Función de debug
@@ -325,6 +519,33 @@ function debugBotones() {
     console.log(" - apuntesCargados:", apuntesCargados);
     console.log(" - apunteActual:", apunteActual);
 }
+
+// Función para exportar apuntes
+async function exportarApuntes(idApunte, formato) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/exportar-apuntes`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                id_apunte: idApunte,
+                formato: formato,
+                incluir_metadata: true
+            })
+        });
+
+        if (!response.ok) throw new Error('Error en exportación');
+        
+        const data = await response.json();
+        descargarArchivo(data.contenido, data.nombre_archivo, data.formato);
+        
+    } catch (error) {
+        console.error('Error exportando:', error);
+        mostrarNotificacion('❌ Error al exportar apuntes', 'error');
+    }
+}
+
+// Función para descargar archivo
+
 
 // ========== INICIALIZACIÓN ==========
 

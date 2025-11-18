@@ -16,14 +16,6 @@
     "tiempo_generacion": 2.59
   },
   {
-    "id": 1763199736,
-    "fecha": "2025-11-15T10:42:16.083992",
-    "tema": "Inecuaciones",
-    "materia": "Matemáticas",
-    "apuntes": "**Inecuaciones**\n================\n\n**1. 🎯 CONCEPTO CENTRAL (Explicación intuitiva)**\n\nUna inecuación es una afirmación que establece una relación de desigualdad entre dos expresiones algebraicas. En otras palabras, es una forma de expresar una desigualdad matemática. Las inecuaciones se utilizan para describir situaciones en las que se comparan cantidades o valores.\n\n**2. 📐 FORMULACIÓN MATEMÁTICA (Fórmulas clave)**\n\n* Inecuación lineal: `ax + b > 0` o `ax + b < 0`\n* Inecuación cuadrática: `x^2 + bx + c > 0` o `x^2 + bx + c < 0`\n* Inecuación lineal con coeficientes enteros: `mx + n > 0` o `mx + n < 0`\n\n**3. 🔢 2 EJEMPLOS RESUELTOS PASO A PASO**\n\n### Ejemplo 1: Inecuación lineal\n\n**Inecuación:** `2x + 3 > 5`\n\n**Paso 1:** Restar 3 de ambos lados de la inecuación: `2x > 2`\n\n**Paso 2:** Dividir ambos lados de la inecuación por 2: `x > 1`\n\n**Solución:** La solución de la inecuación es `x > 1`.\n\n### Ejemplo 2: Inecuación cuadrática\n\n**Inecuación:** `x^2 - 4x + 4 < 0`\n\n**Paso 1:** Factorizar la expresión cuadrática: `(x - 2)^2 < 0`\n\n**Paso 2:** Notar que el cuadrado de cualquier número es positivo, por lo que la expresión `(x - 2)^2` siempre es no negativa. Entonces, la única manera de que la expresión sea menor que cero es si el número `(x - 2)` es igual a 0.\n\n**Solución:** La solución de la inecuación es `x = 2`.\n\n**4. ⚡ APLICACIÓN EN INGENIERÍA**\n\nLas inecuaciones se utilizan en ingeniería para describir problemas de optimización, como encontrar el valor máximo o mínimo de una función. Por ejemplo, se puede utilizar una inecuación para determinar el rango de valores de una variable que satisfacen ciertas condiciones.\n\n**5. ⚠️ ERRORES COMUNES**\n\n* No verificar la validez de las operaciones algebraicas antes de aplicar la inecuación.\n* No considerar la posibilidad de que la inecuación tenga múltiples soluciones.\n\n**6. 💡 CONSEJOS DE ESTUDIO**\n\n* Practicar resolviendo inecuaciones paso a paso.\n* Identificar patrones y relaciones entre las variables.\n* Utilizar herramientas visuales para entender la relación entre las variables.",
-    "tiempo_generacion": 2.47
-  },
-  {
     "id": 1763392196,
     "fecha": "2025-11-17T16:09:56.969825",
     "tema": "Espacios Vectoriales",
