@@ -2,7 +2,7 @@
 let historialData = [];
 let apunteActual = null;
 let apuntesCargados = [];
-const API_BASE_URL = 'http://localhost:8000'; 
+const API_BASE_URL = 'http://10.14.16.35:8000'; 
 
 // ========== FUNCIONES PRINCIPALES ==========
 
@@ -28,7 +28,7 @@ document.getElementById('apuntesForm').addEventListener('submit', async function
     `;
     
     try {
-        const response = await fetch('http://localhost:8000/generar-apuntes', {
+        const response = await fetch('http://10.14.16.35:8000/generar-apuntes', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -123,7 +123,7 @@ function cambiarPestaña(tabName) {
 // Cargar historial completo con nuevo formato
 async function cargarHistorialCompleto() {
     try {
-        const response = await fetch('http://localhost:8000/historial');
+        const response = await fetch('http://10.14.16.35:8000/historial');
         if (!response.ok) throw new Error('Error al cargar historial');
         
         apuntesCargados = await response.json();
@@ -390,7 +390,7 @@ async function confirmarEliminacion(id, btn) {
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Eliminando...';
     
     try {
-        const response = await fetch(`http://localhost:8000/historial/${id}`, {
+        const response = await fetch(`http://10.14.16.35:8000/historial/${id}`, {
             method: 'DELETE'
         });
         

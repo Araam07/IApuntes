@@ -1,10 +1,21 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 import time
 import uvicorn
 import json
 import os
 from datetime import datetime
+import sys
+from pathlib import Path
+
+current_dir = Path(__file__).parent
+project_root = current_dir.parent.parent  # Esto va a IApuntes/
+frontend_path = project_root / 'frontend'
+
+print(f"🔍 Ruta del frontend: {frontend_path}")
+print(f"✅ Existe frontend: {frontend_path.exists()}")
 
 # Importar módulos desde el mismo directorio
 from .models import SolicitudApuntes, RespuestaApuntes, SolicitudExportacion, RespuestaExportacion
@@ -20,6 +31,14 @@ app = FastAPI(
     version="1.0.0"
 )
 
+app.mount("/static", StaticFiles(directory=frontend_path), name="static")
+
+if frontend_path.exists():
+    app.mount("/static", StaticFiles(directory=str(frontend_path)), name="static")
+    print("✅ Frontend montado correctamente")
+else:
+    print(f"❌ NO SE ENCONTRÓ: {frontend_path}")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -30,14 +49,11 @@ app.add_middleware(
 
 @app.get("/")
 async def root():
-    return {
-        "mensaje": "🚀 Generador de Apuntes IA activo", 
-        "version": "1.0.0",
-        "endpoints": {
-            "generar_apuntes": "POST /generar-apuntes",
-            "health_check": "GET /health"
-        }
-    }
+    index_path = frontend_path / 'index.html'
+    if index_path.exists():
+        return FileResponse(str(index_path))
+    else:
+        return {"error": "Frontend no encontrado", "path": str(index_path)}
 
 @app.get("/health")
 async def health_check():
