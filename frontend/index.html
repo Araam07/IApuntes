@@ -5,84 +5,79 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Generador de Apuntes IA</title>
     <link rel="stylesheet" href="/static/styles.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
     <div class="container">
         <header>
-            <h1><i class="fas fa-robot"></i> Generador de Apuntes IA</h1>
-            <p class="subtitle">Crea apuntes estructurados al instante con inteligencia artificial</p>
+            <h1>🎓 Generador de Apuntes IA</h1>
+            <p class="subtitle">Crea apuntes académicos perfectos con Inteligencia Artificial</p>
         </header>
-        
+
         <section class="form-section">
             <form id="apuntesForm">
                 <div class="form-group">
-                    <label for="tema"><i class="fas fa-book"></i> Tema de estudio</label>
-                    <input type="text" id="tema" placeholder="Ej: Variables en Python, Transformadas de Laplace..." required>
+                    <label for="tema"><i class="fas fa-book"></i> Tema principal *</label>
+                    <input type="text" id="tema" name="tema" placeholder="Ej: Variables en Python, Derivadas, Circuitos RC..." required>
                 </div>
-                
+
                 <div class="form-group">
-                    <label for="contexto"><i class="fas fa-bullseye"></i> Contexto (opcional)</label>
-                    <textarea id="contexto" placeholder="Ej: Para examen de programación, aplicaciones en circuitos..."></textarea>
+                    <label for="contexto"><i class="fas fa-info-circle"></i> Contexto adicional</label>
+                    <textarea id="contexto" name="contexto" placeholder="Especifica qué aspectos quieres que se cubran, dudas concretas, aplicaciones prácticas..."></textarea>
                 </div>
-                
+
                 <div class="form-group">
                     <label for="materia"><i class="fas fa-graduation-cap"></i> Materia</label>
-                    <select id="materia">
+                    <select id="materia" name="materia">
                         <option value="Programación">Programación</option>
                         <option value="Matemáticas">Matemáticas</option>
                         <option value="Circuitos">Circuitos</option>
                         <option value="General">General</option>
                     </select>
                 </div>
-                
+
                 <div class="form-group">
                     <label for="nivel"><i class="fas fa-chart-line"></i> Nivel de dificultad</label>
-                    <select id="nivel">
+                    <select id="nivel" name="nivel">
                         <option value="Principiante">Principiante</option>
                         <option value="Intermedio">Intermedio</option>
                         <option value="Avanzado">Avanzado</option>
                         <option value="Universidad" selected>Universidad</option>
                     </select>
                 </div>
-                
+
                 <button type="submit" id="generarBtn">
                     <i class="fas fa-magic"></i> Generar Apuntes
                 </button>
             </form>
         </section>
 
-        <!-- ========== NUEVA SECCIÓN CON PESTAÑAS ========== -->
         <section class="tabs-section">
             <div class="tabs-header">
                 <div class="tabs-buttons">
-                    <button class="tab-button active" data-tab="apuntes">
-                        <i class="fas fa-file-alt"></i> Apuntes Actuales
-                    </button>
-                    <button class="tab-button" data-tab="historial">
-                        <i class="fas fa-history"></i> Historial Completo
-                    </button>
+                    <button class="tab-button active" data-tab="actual">Apuntes Actuales</button>
+                    <button class="tab-button" data-tab="historial">Historial Completo</button>
                 </div>
                 <div class="tabs-actions">
-                    <button class="action-btn" onclick="exportarApunte()" title="Exportar apunte actual">
-                        <i class="fas fa-download"></i> Exportar
+                    <button class="action-btn" onclick="cargarHistorialCompleto()">
+                        <i class="fas fa-sync-alt"></i> Refrescar
                     </button>
-                    <button class="action-btn" onclick="cargarHistorialCompleto()" title="Actualizar historial">
-                        <i class="fas fa-sync-alt"></i> Actualizar
+                    <button class="action-btn" onclick="exportarApunte()">
+                        <i class="fas fa-download"></i> Descargar
                     </button>
                 </div>
             </div>
 
             <div class="tabs-content">
                 <!-- Pestaña de Apuntes Actuales -->
-                <div id="tab-apuntes" class="tab-pane active">
+                <div id="tab-actual" class="tab-pane active">
                     <div class="pane-content">
                         <div id="resultado" class="apuntes-content">
                             <div class="empty-state">
-                                <i class="fas fa-lightbulb"></i>
-                                <h3>Genera tu primer apunte</h3>
-                                <p>Completa el formulario para crear apuntes personalizados</p>
+                                <i class="fas fa-rocket"></i>
+                                <h3>¡Comienza a generar apuntes!</h3>
+                                <p>Rellena el formulario y crea apuntes personalizados al instante.</p>
                             </div>
                         </div>
                     </div>
@@ -91,24 +86,24 @@
                 <!-- Pestaña de Historial Completo -->
                 <div id="tab-historial" class="tab-pane">
                     <div class="historial-layout">
-                        <!-- Panel lateral con lista -->
+                        <!-- Panel lateral -->
                         <div class="historial-sidebar">
                             <div class="sidebar-header">
-                                <h4><i class="fas fa-list"></i> Tus Apuntes</h4>
-                                <span class="counter" id="contador-apuntes">0 apuntes</span>
+                                <h4>📚 Historial de Apuntes</h4>
+                                <div class="counter" id="contador-apuntes">0 apuntes</div>
                             </div>
                             <div class="search-box">
-                                <input type="text" id="buscar-apuntes" placeholder="Buscar en apuntes...">
                                 <i class="fas fa-search"></i>
+                                <input type="text" id="buscar-apuntes" placeholder="Buscar en apuntes...">
                             </div>
-                            <div id="lista-historial" class="historial-list">
-                                <!-- Lista se llena dinámicamente -->
+                            <div class="historial-list" id="lista-historial">
+                                <!-- Los apuntes se cargarán aquí -->
                             </div>
                         </div>
 
                         <!-- Panel principal de visualización -->
                         <div class="historial-main">
-                            <div id="vista-apunte" class="apunte-view">
+                            <div class="apunte-view" id="vista-apunte">
                                 <div class="empty-view">
                                     <i class="fas fa-file-invoice"></i>
                                     <h3>Selecciona un apunte</h3>

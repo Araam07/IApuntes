@@ -180,6 +180,7 @@ function mostrarListaHistorial() {
 }
 
 // Seleccionar apunte para verlo
+// Seleccionar apunte para verlo
 function seleccionarApunte(id) {
     const apunte = apuntesCargados.find(a => a.id === id);
     if (!apunte) return;
@@ -193,6 +194,37 @@ function seleccionarApunte(id) {
     // Mostrar apunte en el panel principal
     mostrarApunteEnVista(apunte);
     apunteActual = apunte;
+    
+    // En móvil, cambiar a la vista de detalle automáticamente
+    if (esMovil()) {
+        const sidebar = document.querySelector('.historial-sidebar');
+        const main = document.querySelector('.historial-main');
+        const lista = document.querySelector('.historial-list');
+        
+        // Ocultar lista y mostrar detalle
+        sidebar.style.maxHeight = '100vh';
+        main.style.display = 'block';
+        
+        // Añadir botón de volver
+        if (!document.querySelector('.btn-volver-lista')) {
+            const btnVolver = document.createElement('button');
+            btnVolver.className = 'btn-volver-lista action-btn';
+            btnVolver.innerHTML = '<i class="fas fa-arrow-left"></i> Volver a la lista';
+            btnVolver.onclick = function() {
+                main.style.display = 'none';
+                sidebar.style.maxHeight = '40vh';
+                btnVolver.remove();
+            };
+            
+            const apunteActions = document.querySelector('.apunte-actions');
+            if (apunteActions) {
+                apunteActions.appendChild(btnVolver);
+            }
+        }
+        
+        // Scroll al top del detalle
+        main.scrollTo(0, 0);
+    }
 }
 
 //Seleccionar formato de archivo
@@ -563,3 +595,51 @@ document.addEventListener('DOMContentLoaded', function() {
     
     console.log('🚀 Aplicación cargada correctamente');
 });
+
+// ========== DETECCIÓN Y MEJORAS PARA MÓVIL ==========
+function esMovil() {
+    return window.innerWidth <= 768 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+}
+
+function aplicarMejorasMovil() {
+    if (esMovil()) {
+        console.log("📱 Modo móvil detectado - aplicando mejoras");
+        
+        // Añadir clase CSS para móvil
+        document.body.classList.add('modo-movil');
+        
+        // Mejorar usabilidad táctil
+        document.querySelectorAll('.historial-item').forEach(item => {
+            item.style.cursor = 'pointer';
+        });
+        
+        // Optimizar para touch
+        document.addEventListener('touchstart', function() {}, { passive: true });
+    }
+}
+
+// Aplicar mejoras al cargar la página
+document.addEventListener('DOMContentLoaded', function() {
+    aplicarMejorasMovil();
+    
+    // Re-aplicar en redimensionamiento
+    window.addEventListener('resize', aplicarMejorasMovil);
+});
+
+// Función para cambiar entre vistas en móvil
+function toggleVistaHistorial() {
+    if (esMovil()) {
+        const sidebar = document.querySelector('.historial-sidebar');
+        const main = document.querySelector('.historial-main');
+        
+        if (sidebar.style.display !== 'none') {
+            // Ocultar lista, mostrar detalle
+            sidebar.style.display = 'none';
+            main.style.display = 'block';
+        } else {
+            // Mostrar lista, ocultar detalle
+            sidebar.style.display = 'block';
+            main.style.display = 'none';
+        }
+    }
+}
